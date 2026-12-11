@@ -1,0 +1,10 @@
+﻿# Build outputs
+backend/build/
+*.exe
+*.res
+*.o
+
+# Backups locais do usuario (contem caminhos/estado da maquina)
+backup-original-settings.json
+igo-backend-backup.ini
+_verify_gui.json
