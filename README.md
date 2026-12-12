@@ -55,7 +55,7 @@ Run `IntelGraphicsOptimizer.exe`. On launch it reads the current system state an
 
 **Optimizations (individually selectable):**
 
-1. Intel Graphics Power Plan → Maximum Performance (AC only)
+1. Intel Graphics Power Plan -> Maximum Performance (AC only)
 2. PCI Express ASPM → Off (AC only)
 3. Windowed-game optimizations (`SwapEffectUpgradeEnable`)
 4. Register installed games for high-performance GPU (`GpuPreference=2`), with an optional extra folder
