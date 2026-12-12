@@ -1,7 +1,6 @@
 # Intel Graphics Optimizer
 
 [![Latest release](https://img.shields.io/github/v/release/opydigital/intel-graphics-optimizer?label=latest%20release)](https://github.com/opydigital/intel-graphics-optimizer/releases/latest)
-[![Release downloads](https://img.shields.io/github/downloads/opydigital/intel-graphics-optimizer/)](https://github.com/opydigital/intel-graphics-optimizer/releases)
 
 A safe, reversible toolkit for improving gaming performance on **Intel integrated graphics** in Windows 10/11. Hardware-specific validation and the current build test results are documented in [docs/TESTING.md](docs/TESTING.md).
 
