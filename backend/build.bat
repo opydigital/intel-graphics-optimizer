@@ -42,7 +42,7 @@ for /d %%D in ("C:\mingw*" "C:\msys64\mingw64" "C:\msys64\ucrt64") do (
     )
 )
 
-echo [ERRO] gcc.exe nao encontrado no PATH nem nas pastas padrao do WinLibs/MinGW.
+echo [ERROR] gcc.exe was not found on PATH or in the standard WinLibs/MinGW folders.
 exit /b 1
 
 :found_gcc
@@ -58,12 +58,12 @@ echo Usando compilador: "%GCC_EXE%"
     "%SCRIPT_DIR%src\igo_shader.c" ^
     "%SCRIPT_DIR%src\igo_process.c" ^
     -o "%BUILD_DIR%\igo_backend.exe" ^
-    -ladvapi32 -lpowrprof -lshell32 -lole32
+    -ladvapi32 -lpowrprof -lshell32 -lole32 -lwinhttp
 
 if %errorlevel% neq 0 (
-    echo [ERRO] Falha na compilacao.
+    echo [ERROR] Build failed.
     exit /b %errorlevel%
 )
 
-echo [OK] Binario gerado em: "%BUILD_DIR%\igo_backend.exe"
+echo [OK] Binary created at: "%BUILD_DIR%\igo_backend.exe"
 exit /b 0

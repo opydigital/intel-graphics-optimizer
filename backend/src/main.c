@@ -72,17 +72,18 @@ static void get_default_backup_path(wchar_t *out, size_t cap) {
 static void print_help(void) {
     printf(
         "Intel Graphics Optimizer - Native C Backend (Win32 CLI)\n"
-        "Uso: igo_backend.exe <comando> [opcoes]\n\n"
-        "Comandos:\n"
-        "  status [--json]                     Exibe diagnostico completo (CPU, GPU, IGCL, energia, registro, shaders, HVCI)\n"
-        "  apply [--json] [--dry-run]          Aplica otimizacoes AC/registro (preserva bateria e seguranca)\n"
-        "        [--games-dir <pasta>]         Pasta adicional de jogos para GpuPreference=2\n"
-        "        [--backup <arquivo.ini>]      Caminho customizado do arquivo de backup\n"
-        "  restore [--json] [--backup <arq>]   Restaura configuracoes a partir do backup\n"
-        "  clear-shaders [--json] [--dry-run]  Limpa Intel\\ShaderCache e D3DSCache\n"
-        "  deploy-dxvk <pasta_jogo> [--json]   Grava dxvk.conf otimizado para Intel UHD 64 EUs\n"
-        "  boost-process <pid_ou_exe> [--json] Define prioridade ALTA para manter thread nos P-cores\n"
-        "  --help, -h                          Exibe esta ajuda\n"
+        "Usage: igo_backend.exe <command> [options]\n\n"
+        "Commands:\n"
+        "  status [--json]                     Show full diagnostics (CPU, GPU, IGCL, power, registry, shaders, HVCI)\n"
+        "  apply [--json] [--dry-run]          Apply AC power/registry optimizations (preserves battery and security)\n"
+        "        [--games-dir <folder>]        Additional game folder for GpuPreference=2\n"
+        "        [--backup <file.ini>]         Custom backup file path\n"
+        "  restore [--json] [--backup <file>]  Restore settings from a backup\n"
+        "  clear-shaders [--json] [--dry-run]  Clear Intel\\ShaderCache and D3DSCache\n"
+        "  deploy-dxvk <game_folder> [--json]  Write the tuned dxvk.conf configuration\n"
+        "  install-dxvk <game.exe> [--json]   Download the latest DXVK release and deploy it\n"
+        "  boost-process <pid|name.exe> [--json] Set HIGH priority for a process\n"
+        "  --help, -h                          Show this help\n"
     );
 }
 
@@ -94,7 +95,7 @@ static void print_error(bool json, igo_status_t st, const char *msg) {
         igo_json_print_escaped(stdout, msg);
         printf("}\n");
     } else {
-        fprintf(stderr, "Erro (%s): %s\n", igo_status_str(st), msg);
+        fprintf(stderr, "Error (%s): %s\n", igo_status_str(st), msg);
     }
 }
 
@@ -151,20 +152,20 @@ static int cmd_status(bool json) {
         printf("}\n");
     } else {
         printf("=== Intel Graphics Optimizer (C Backend) ===\n");
-        printf("CPU: %s | Admin: %s\n", sys.cpu_name, sys.is_admin ? "Sim" : "Nao");
+        printf("CPU: %s | Admin: %s\n", sys.cpu_name, sys.is_admin ? "Yes" : "No");
         printf("GPU: %s (Driver %s, %s)\n", sys.gpu_desc, sys.gpu_driver_version, sys.gpu_driver_date);
-        printf("RAM: %llu MB livre / %llu MB total | HVCI: %s\n",
+        printf("RAM: %llu MB available / %llu MB total | HVCI: %s\n",
                (unsigned long long)sys.ram_avail_mb, (unsigned long long)sys.ram_total_mb,
-               sys.hvci_enabled ? "Ativo (intacto)" : "Desativado");
+               sys.hvci_enabled ? "Enabled (intact)" : "Disabled");
         printf("IGCL: %s (v%u.%u, adapters=%u, 3d_features=%u)\n",
-               igcl.available ? "Disponivel" : "Indisponivel",
+               igcl.available ? "Available" : "Unavailable",
                igcl.version_major, igcl.version_minor, igcl.adapter_count, igcl.supported_3d_features);
-        printf("Energia: IntelGfx AC=%u DC=%u | PCIe ASPM AC=%u DC=%u\n",
+        printf("Power: IntelGfx AC=%u DC=%u | PCIe ASPM AC=%u DC=%u\n",
                pwr.intel_gfx_ac, pwr.intel_gfx_dc, pwr.pcie_aspm_ac, pwr.pcie_aspm_dc);
-        printf("Registro: SwapEffectUpgrade=%d, Exes=%u, GameDVR=%d, GameMode=%d, SysResp=%u, Transparencia=%d, UwpBgOff=%d\n",
+        printf("Registry: SwapEffectUpgrade=%d, executables=%u, GameDVR=%d, GameMode=%d, SysResp=%u, transparency=%d, UwpBgOff=%d\n",
                reg.swap_effect_upgrade, reg.registered_exes, reg.game_dvr_enabled,
                reg.auto_game_mode_enabled, reg.system_responsiveness, reg.enable_transparency, reg.uwp_bg_disabled);
-        printf("ShaderCache: Intel=%u arquivos (%.2f MB) | D3D=%u arquivos (%.2f MB)\n",
+        printf("ShaderCache: Intel=%u files (%.2f MB) | D3D=%u files (%.2f MB)\n",
                sh.intel_files, (double)sh.intel_bytes / (1024.0 * 1024.0),
                sh.d3d_files, (double)sh.d3d_bytes / (1024.0 * 1024.0));
     }
@@ -225,19 +226,19 @@ int main(void) {
 
         if (!dry_run) {
             if (!igo_is_admin()) {
-                print_error(json, IGO_ERR_ACCESS_DENIED, "Privilegios de Administrador necessarios para apply.");
+                print_error(json, IGO_ERR_ACCESS_DENIED, "Administrator privileges are required for apply.");
                 LocalFree(wargv);
                 return 1;
             }
             igo_status_t st = igo_backup_create_if_missing(backup_path, &backup_created);
             if (st != IGO_OK) {
-                print_error(json, st, "Falha ao criar backup.");
+                print_error(json, st, "Failed to create a backup.");
                 LocalFree(wargv);
                 return 1;
             }
             st = igo_power_apply_ac(2, 0);
             if (st != IGO_OK) {
-                print_error(json, st, "Falha ao aplicar politicas de energia AC.");
+                print_error(json, st, "Failed to apply AC power settings.");
                 LocalFree(wargv);
                 return 1;
             }
@@ -245,7 +246,7 @@ int main(void) {
 
         igo_status_t st = igo_reg_apply_all(dirs, dir_count, dry_run, &exes);
         if (st != IGO_OK) {
-            print_error(json, st, "Falha ao aplicar otimizacoes de registro.");
+            print_error(json, st, "Failed to apply registry optimizations.");
             LocalFree(wargv);
             return 1;
         }
@@ -258,12 +259,12 @@ int main(void) {
             igo_json_print_escaped(stdout, bk_utf8);
             printf(",\"registered_exes\":%u,\"security_intact\":true}\n", exes);
         } else {
-            printf("Otimizacoes %s com sucesso (%u executaveis encontrados).\n",
-                   dry_run ? "simuladas (dry-run)" : "aplicadas", exes);
+            printf("Optimizations %s successfully (%u executables found).\n",
+                   dry_run ? "simulated (dry run)" : "applied", exes);
         }
     } else if (wcscmp(cmd, L"restore") == 0) {
         if (!igo_is_admin()) {
-            print_error(json, IGO_ERR_ACCESS_DENIED, "Privilegios de Administrador necessarios para restore.");
+            print_error(json, IGO_ERR_ACCESS_DENIED, "Administrator privileges are required for restore.");
             LocalFree(wargv);
             return 1;
         }
@@ -276,36 +277,36 @@ int main(void) {
         }
         igo_status_t st = igo_backup_restore(backup_path);
         if (st != IGO_OK) {
-            print_error(json, st, "Falha ao restaurar backup.");
+            print_error(json, st, "Failed to restore the backup.");
             exit_code = 1;
         } else if (json) {
             printf("{\"ok\":true,\"restored\":true}\n");
         } else {
-            printf("Configuracoes restauradas com sucesso.\n");
+            printf("Settings restored successfully.\n");
         }
     } else if (wcscmp(cmd, L"clear-shaders") == 0) {
         igo_shader_clear_result_t res;
         igo_status_t st = igo_shader_clear(dry_run, &res);
         if (st != IGO_OK) {
-            print_error(json, st, "Falha ao limpar cache de shaders.");
+            print_error(json, st, "Failed to clear the shader cache.");
             exit_code = 1;
         } else if (json) {
             printf("{\"ok\":true,\"dry_run\":%s,\"removed_files\":%u,\"skipped_files\":%u,\"freed_bytes\":%llu}\n",
                    dry_run ? "true" : "false", res.removed_files, res.skipped_files,
                    (unsigned long long)res.freed_bytes);
         } else {
-            printf("Cache (%s): %u arquivos (%.2f MB), %u ignorados.\n",
-                   dry_run ? "dry-run" : "limpo", res.removed_files,
+            printf("Cache (%s): %u files (%.2f MB), %u skipped.\n",
+                   dry_run ? "dry run" : "cleared", res.removed_files,
                    (double)res.freed_bytes / (1024.0 * 1024.0), res.skipped_files);
         }
     } else if (wcscmp(cmd, L"deploy-dxvk") == 0) {
         if (!positional) {
-            print_error(json, IGO_ERR_INVALID_ARG, "Informe a pasta do jogo: deploy-dxvk <pasta_jogo>");
+            print_error(json, IGO_ERR_INVALID_ARG, "Specify a game folder: deploy-dxvk <game_folder>");
             exit_code = 1;
         } else {
             igo_status_t st = igo_deploy_dxvk_conf(positional);
             if (st != IGO_OK) {
-                print_error(json, st, "Falha ao gravar dxvk.conf.");
+                print_error(json, st, "Failed to write dxvk.conf.");
                 exit_code = 1;
             } else if (json) {
                 char dir_utf8[MAX_PATH * 3];
@@ -314,18 +315,43 @@ int main(void) {
                 igo_json_print_escaped(stdout, dir_utf8);
                 printf(",\"file\":\"dxvk.conf\"}\n");
             } else {
-                printf("dxvk.conf gravado com sucesso.\n");
+                printf("dxvk.conf written successfully.\n");
+            }
+        }
+    } else if (wcscmp(cmd, L"install-dxvk") == 0) {
+        if (!positional) {
+            print_error(json, IGO_ERR_INVALID_ARG, "Specify a game executable: install-dxvk <game.exe>");
+            exit_code = 1;
+        } else {
+            wchar_t version[64];
+            igo_status_t st = igo_install_dxvk(positional, version, sizeof(version) / sizeof(version[0]));
+            if (st != IGO_OK) {
+                print_error(json, st, "Failed to download or deploy DXVK. Check the game executable, network connection, and write permissions.");
+                exit_code = 1;
+            } else if (json) {
+                char version_utf8[64], exe_utf8[MAX_PATH * 3];
+                igo_wide_to_utf8(version, version_utf8, sizeof(version_utf8));
+                igo_wide_to_utf8(positional, exe_utf8, sizeof(exe_utf8));
+                printf("{\"ok\":true,\"version\":");
+                igo_json_print_escaped(stdout, version_utf8);
+                printf(",\"game_exe\":");
+                igo_json_print_escaped(stdout, exe_utf8);
+                printf(",\"files\":[\"d3d9.dll\",\"d3d10core.dll\",\"d3d11.dll\",\"d3d8.dll\",\"dxgi.dll\",\"dxvk.conf\"]}\n");
+            } else {
+                char version_utf8[64];
+                igo_wide_to_utf8(version, version_utf8, sizeof(version_utf8));
+                printf("DXVK %s downloaded and deployed successfully.\n", version_utf8);
             }
         }
     } else if (wcscmp(cmd, L"boost-process") == 0) {
         if (!positional) {
-            print_error(json, IGO_ERR_INVALID_ARG, "Informe o PID ou nome do exe: boost-process <pid_ou_exe>");
+            print_error(json, IGO_ERR_INVALID_ARG, "Specify a process PID or executable name: boost-process <pid|name.exe>");
             exit_code = 1;
         } else {
             uint32_t count = 0;
             igo_status_t st = igo_boost_process(positional, &count);
             if (st != IGO_OK) {
-                print_error(json, st, "Nenhum processo atualizado.");
+                print_error(json, st, "No processes were updated.");
                 exit_code = 1;
             } else if (json) {
                 char tgt_utf8[256];
@@ -334,11 +360,11 @@ int main(void) {
                 igo_json_print_escaped(stdout, tgt_utf8);
                 printf(",\"boosted_count\":%u,\"priority\":\"HIGH_PRIORITY_CLASS\"}\n", count);
             } else {
-                printf("Prioridade ALTA aplicada a %u processo(s).\n", count);
+                printf("HIGH priority applied to %u process(es).\n", count);
             }
         }
     } else {
-        print_error(json, IGO_ERR_INVALID_ARG, "Comando desconhecido. Use --help.");
+        print_error(json, IGO_ERR_INVALID_ARG, "Unknown command. Use --help.");
         exit_code = 1;
     }
 

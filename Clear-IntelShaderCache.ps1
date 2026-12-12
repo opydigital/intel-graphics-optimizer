@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Limpa sob demanda o cache de shaders da Intel e do Direct3D.
+    Clears the Intel and Direct3D shader caches on demand.
 .DESCRIPTION
-    Util apos atualizacoes de driver ou quando algum jogo apresentar engasgos por shader corrompido.
-    Ignora arquivos atualmente em uso sem falhar.
+    Useful after driver updates or when a game stutters because of a corrupted shader.
+    Files currently in use are skipped.
 #>
 [CmdletBinding()]
 param()
@@ -19,7 +19,7 @@ $skippedCount = 0
 
 foreach ($dir in $cachePaths) {
     if (-not (Test-Path $dir)) {
-        Write-Host "Pasta nao encontrada (ignorada): $dir" -ForegroundColor Yellow
+        Write-Host "Folder not found (skipped): $dir" -ForegroundColor Yellow
         continue
     }
 
@@ -37,4 +37,4 @@ foreach ($dir in $cachePaths) {
 }
 
 $freedMB = [math]::Round($totalFreedBytes / 1MB, 2)
-Write-Host "Limpeza concluida: $removedCount arquivos removidos ($freedMB MB liberados). Arquivos em uso ignorados: $skippedCount." -ForegroundColor Green
+Write-Host "Cleanup complete: $removedCount files removed ($freedMB MB freed). Files in use and skipped: $skippedCount." -ForegroundColor Green

@@ -33,7 +33,7 @@ for /d %%D in ("%LOCALAPPDATA%\Microsoft\WinGet\Packages\BrechtSanders.WinLibs*"
     )
 )
 
-echo [ERRO] gcc.exe/windres.exe nao encontrados.
+echo [ERROR] gcc.exe/windres.exe were not found.
 exit /b 1
 
 :found_tools
@@ -51,7 +51,7 @@ echo [1/3] Compilando CLI backend\build\igo_backend.exe...
     "%ROOT_DIR%backend\src\igo_shader.c" ^
     "%ROOT_DIR%backend\src\igo_process.c" ^
     -o "%BUILD_DIR%\igo_backend.exe" ^
-    -ladvapi32 -lpowrprof -lshell32 -lole32
+    -ladvapi32 -lpowrprof -lshell32 -lole32 -lwinhttp
 if %errorlevel% neq 0 exit /b %errorlevel%
 
 echo [2/3] Compilando recursos GUI (app.rc)...
@@ -71,8 +71,8 @@ echo [3/3] Compilando aplicativo GUI IntelGraphicsOptimizer.exe...
     "%ROOT_DIR%backend\src\igo_process.c" ^
     "%BUILD_DIR%\app.res" ^
     -o "%ROOT_DIR%IntelGraphicsOptimizer.exe" ^
-    -ladvapi32 -lpowrprof -lshell32 -lole32 -lcomctl32 -lgdi32 -luser32
+    -ladvapi32 -lpowrprof -lshell32 -lole32 -lwinhttp -lcomdlg32 -lcomctl32 -lgdi32 -luser32
 if %errorlevel% neq 0 exit /b %errorlevel%
 
-echo [OK] Executavel gerado: "%ROOT_DIR%IntelGraphicsOptimizer.exe"
+echo [OK] Executable created: "%ROOT_DIR%IntelGraphicsOptimizer.exe"
 exit /b 0

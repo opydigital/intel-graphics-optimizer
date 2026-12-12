@@ -118,6 +118,7 @@ igo_status_t igo_backup_restore(const wchar_t *backup_path);
 igo_status_t igo_shader_get_stats(igo_shader_stats_t *out);
 igo_status_t igo_shader_clear(bool dry_run, igo_shader_clear_result_t *out);
 igo_status_t igo_deploy_dxvk_conf(const wchar_t *target_dir);
+igo_status_t igo_install_dxvk(const wchar_t *target_exe, wchar_t *out_version, size_t version_cap);
 
 /* process */
 igo_status_t igo_boost_process(const wchar_t *target, uint32_t *out_count);

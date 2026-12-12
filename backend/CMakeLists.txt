@@ -30,4 +30,4 @@ else()
     target_compile_options(igo_backend PRIVATE -Wall -Wextra -O2)
 endif()
 
-target_link_libraries(igo_backend PRIVATE advapi32 powrprof shell32 ole32)
+target_link_libraries(igo_backend PRIVATE advapi32 powrprof shell32 ole32 winhttp)

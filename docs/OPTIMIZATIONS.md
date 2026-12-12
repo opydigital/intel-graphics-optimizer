@@ -48,8 +48,8 @@ Less compositor work helps most when playing windowed or borderless, for example
 ## On-demand tools
 
 - **Shader cache cleanup**: deletes files under `%USERPROFILE%\AppData\LocalLow\Intel\ShaderCache` and `%LOCALAPPDATA%\D3DSCache`. Games rebuild shaders afterwards, so expect brief stutter on the next run. Clean after a driver update or if a game stutters because of a corrupt cache.
-- **DXVK config**: writes `dxvk.conf` with `dxvk.gplAsyncCache`, `dxgi.emulateUMA`, `dxgi.maxFrameLatency = 1`, `d3d9.maxFrameLatency = 1`, `d3d9.samplerAnisotropy = 4` and `d3d11.disableMsaa = True`.
-- **Process priority**: `SetPriorityClass(HIGH_PRIORITY_CLASS)` by PID or executable name.
+- **DXVK installation**: downloads the latest official DXVK release, detects the selected executable's 32/64-bit PE architecture, then deploys matching D3D8/9/10/11 and DXGI DLLs plus `dxvk.conf`. Existing files with the same names are overwritten.
+- **Process priority**: `SetPriorityClass(HIGH_PRIORITY_CLASS)` by PID or executable name. Optional monitoring checks the selected executable every two seconds and reapplies High priority when it starts; the app can be minimized to the tray and optionally registered to start at Windows logon.
 
 ## Deliberately NOT done
 

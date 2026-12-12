@@ -27,6 +27,9 @@ Deletes Intel and D3D shader cache files. With `--dry-run` it only reports what 
 ### `deploy-dxvk <game_dir> [--json]`
 Writes the tuned `dxvk.conf` into `<game_dir>`. The folder is created if missing.
 
+### `install-dxvk <game.exe> [--json]`
+Downloads the latest official DXVK release from GitHub, detects the executable's PE architecture, and deploys the matching DXVK DLLs plus `dxvk.conf` beside the executable. Requires internet access and Windows `tar.exe`. Existing files with the same names are overwritten.
+
 ### `boost-process <pid|name.exe> [--json]`
 Sets High priority on one process (PID) or every process matching the executable name.
 

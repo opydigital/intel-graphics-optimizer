@@ -1,9 +1,9 @@
 <#
 .SYNOPSIS
-    Aplica otimizacoes seguras e 100% reversiveis para Intel UHD Graphics (AC / na tomada).
+    Applies safe, fully reversible optimizations for Intel UHD Graphics (AC power only).
 .DESCRIPTION
-    Preserva integralmente todos os recursos de seguranca do Windows (VBS, HVCI, Defender, etc.)
-    e o perfil de bateria (DC). Cria um backup JSON dos valores originais antes de qualquer alteracao.
+    Preserves Windows security features (VBS, HVCI, Defender, etc.) and battery (DC) settings.
+    Creates a JSON backup of original values before making changes.
 #>
 [CmdletBinding()]
 param()
@@ -11,12 +11,12 @@ param()
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-# 1. Verificar privilegios de Administrador
+# 1. Check for Administrator privileges
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator
 )
 if (-not $isAdmin) {
-    throw "Este script precisa ser executado como Administrador."
+    throw "This script must be run as Administrator."
 }
 
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -29,11 +29,11 @@ function Get-PowerCfgAcIndex {
     )
     $out = & powercfg /qh SCHEME_CURRENT $Subgroup $Setting 2>&1
     if ($LASTEXITCODE -ne 0) {
-        throw "Falha ao consultar powercfg ($Subgroup / $Setting): $out"
+        throw "Failed to query powercfg ($Subgroup / $Setting): $out"
     }
     $line = $out | Select-String -Pattern '0x[0-9a-fA-F]+' | Select-Object -First 1
     if (-not $line) {
-        throw "Nao foi possivel ler o indice AC de powercfg ($Subgroup / $Setting)."
+        throw "Could not read the AC index from powercfg ($Subgroup / $Setting)."
     }
     return [Convert]::ToInt32($line.Matches[0].Value, 16)
 }
@@ -68,9 +68,9 @@ function Get-ExtrasRegSnapshot {
     }
 }
 
-# 2. Backup dos valores originais (somente se ainda nao existir)
+# 2. Back up original values (only if a backup does not already exist)
 if (-not (Test-Path $BackupPath)) {
-    Write-Host "Criando backup das configuracoes originais em $BackupPath..." -ForegroundColor Cyan
+    Write-Host "Creating a backup of original settings at $BackupPath..." -ForegroundColor Cyan
 
     $intelGfxSub = '44f3beca-a7c0-460e-9df2-bb8b99e0cba6'
     $intelGfxSet = '3619c3f2-afb2-4afc-b0e9-e7fef372de36'
@@ -113,31 +113,31 @@ if (-not (Test-Path $BackupPath)) {
     }
 
     $backup | ConvertTo-Json -Depth 6 | Set-Content -Path $BackupPath -Encoding UTF8
-    Write-Host "Backup salvo com sucesso." -ForegroundColor Green
+    Write-Host "Backup saved successfully." -ForegroundColor Green
 } else {
     $existingBackup = Get-Content -Path $BackupPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if (-not $existingBackup.Registry.PSObject.Properties['Extras']) {
-        Write-Host "Atualizando backup existente com snapshot de Registry.Extras..." -ForegroundColor Cyan
+        Write-Host "Updating the existing backup with a Registry.Extras snapshot..." -ForegroundColor Cyan
         $existingBackup.Registry | Add-Member -NotePropertyName 'Extras' -NotePropertyValue (Get-ExtrasRegSnapshot)
         $existingBackup | ConvertTo-Json -Depth 6 | Set-Content -Path $BackupPath -Encoding UTF8
-        Write-Host "Backup atualizado preservando valores originais anteriores." -ForegroundColor Green
+        Write-Host "Backup updated while preserving previously saved original values." -ForegroundColor Green
     } else {
-        Write-Host "Backup original ja existe em $BackupPath (preservado)." -ForegroundColor Yellow
+        Write-Host "The original backup already exists at $BackupPath (preserved)." -ForegroundColor Yellow
     }
 }
 
-# 3. Aplicar Plano de Energia da Intel Graphics (AC -> Maximum Performance = 2)
-Write-Host "Configurando Intel(R) Graphics Power Plan (AC) para Maximum Performance..." -ForegroundColor Cyan
+# 3. Apply the Intel Graphics Power Plan (AC -> Maximum Performance = 2)
+Write-Host "Setting the Intel(R) Graphics Power Plan (AC) to Maximum Performance..." -ForegroundColor Cyan
 & powercfg /setacvalueindex SCHEME_CURRENT 44f3beca-a7c0-460e-9df2-bb8b99e0cba6 3619c3f2-afb2-4afc-b0e9-e7fef372de36 2
-if ($LASTEXITCODE -ne 0) { throw "Falha ao definir Intel Graphics Power Plan AC." }
+if ($LASTEXITCODE -ne 0) { throw "Failed to set the Intel Graphics Power Plan AC value." }
 
-# 4. Desligar PCI Express ASPM (AC -> Desligado = 0)
-Write-Host "Configurando PCI Express ASPM (AC) para Desligado..." -ForegroundColor Cyan
+# 4. Disable PCI Express ASPM (AC -> Off = 0)
+Write-Host "Setting PCI Express ASPM (AC) to Off..." -ForegroundColor Cyan
 & powercfg /setacvalueindex SCHEME_CURRENT SUB_PCIEXPRESS ASPM 0
-if ($LASTEXITCODE -ne 0) { throw "Falha ao definir PCI Express ASPM AC." }
+if ($LASTEXITCODE -ne 0) { throw "Failed to set the PCI Express ASPM AC value." }
 
 & powercfg /setactive SCHEME_CURRENT
-if ($LASTEXITCODE -ne 0) { throw "Falha ao reativar o esquema de energia atual." }
+if ($LASTEXITCODE -ne 0) { throw "Failed to reactivate the current power plan." }
 
 # 5. DirectX UserGpuPreferences: SwapEffectUpgradeEnable=1; + GpuPreference=2; para jogos e Lossless Scaling
 $userGpuPath = 'HKCU:\Software\Microsoft\DirectX\UserGpuPreferences'
@@ -179,7 +179,7 @@ foreach ($root in $gameRoots) {
     }
 }
 
-# 6. Desativar Game DVR em segundo plano
+# 6. Disable background Game DVR
 if (-not (Test-Path 'HKCU:\System\GameConfigStore')) {
     New-Item -Path 'HKCU:\System\GameConfigStore' -Force | Out-Null
 }
@@ -199,7 +199,7 @@ if (-not (Test-Path $gameBarPath)) {
 Set-ItemProperty -Path $gameBarPath -Name 'AllowAutoGameMode' -Value 1 -Type DWord
 Set-ItemProperty -Path $gameBarPath -Name 'AutoGameModeEnabled' -Value 1 -Type DWord
 
-# 8. Prioridade MMCSS para Jogos (CPU/GPU/I/O)
+# 8. Set MMCSS gaming priority (CPU/GPU/I/O)
 $mmcssGamesPath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games'
 Set-ItemProperty -Path $mmcssGamesPath -Name 'GPU Priority' -Value 8 -Type DWord
 Set-ItemProperty -Path $mmcssGamesPath -Name 'Priority' -Value 6 -Type DWord
@@ -226,15 +226,15 @@ Set-ItemProperty -Path $bgAppsPath -Name 'GlobalUserDisabled' -Value 1 -Type DWo
 $mmcssProfilePath = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile'
 Set-ItemProperty -Path $mmcssProfilePath -Name 'SystemResponsiveness' -Value 10 -Type DWord
 
-Write-Host "`n=== OTIMIZACOES APLICADAS COM SUCESSO ===" -ForegroundColor Green
+Write-Host "`n=== OPTIMIZATIONS APPLIED SUCCESSFULLY ===" -ForegroundColor Green
 Write-Host " - Intel(R) Graphics Power Plan (AC): Maximum Performance (2)"
-Write-Host " - PCI Express ASPM (AC): Desligado (0)"
+Write-Host " - PCI Express ASPM (AC): Off (0)"
 Write-Host " - DirectXUserGlobalSettings: $newGlobal"
-Write-Host " - Executaveis registrados com Alto Desempenho (GpuPreference=2;): $($registeredExes.Count)"
-Write-Host " - Game DVR: Desativado (GameDVR_Enabled=0, AppCaptureEnabled=0)"
-Write-Host " - Modo de Jogo (Game Mode): Ativo (1)"
+Write-Host " - Games registered for high-performance GPU (GpuPreference=2;): $($registeredExes.Count)"
+Write-Host " - Game DVR: Disabled (GameDVR_Enabled=0, AppCaptureEnabled=0)"
+Write-Host " - Game Mode: Enabled (1)"
 Write-Host " - MMCSS Tasks\Games: GPU Priority=8, Priority=6, Scheduling Category=High, SFIO Priority=High"
 Write-Host " - Extras DWM/UI: EnableTransparency=0, TaskbarAnimations=0, EnableAeroPeek=0"
-Write-Host " - Apps UWP em segundo plano: Desativados (GlobalUserDisabled=1)"
+Write-Host " - Background UWP apps: Disabled (GlobalUserDisabled=1)"
 Write-Host " - MMCSS SystemResponsiveness: 10"
-Write-Host " - Recursos de seguranca (VBS/HVCI/Defender/Avast): INTACTOS"
+Write-Host " - Security features (VBS/HVCI/Defender/Avast): UNCHANGED"

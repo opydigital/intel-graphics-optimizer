@@ -20,7 +20,7 @@ Both front ends link the same backend modules, so behavior is identical. `build-
 | `igo_power.c` | Reads and writes AC/DC power values with `powrprof` |
 | `igo_registry.c` | Reads current tweak state and applies options (`igo_apply_options`) |
 | `igo_backup.c` | Creates and restores the `.ini` backup |
-| `igo_shader.c` | Shader cache stats and cleanup, `dxvk.conf` deployment |
+| `igo_shader.c` | Shader cache stats and cleanup, official DXVK release download/deployment |
 | `igo_process.c` | Priority boost by PID or name via a Toolhelp snapshot |
 
 `igo_options_t` holds one boolean per optimization. `igo_apply_options` applies the true ones in their optimized form and the false ones as the Windows default. `main.c` also provides the shared helpers (`igo_wide_to_utf8`, JSON escaping); the GUI supplies its own copies.
@@ -30,6 +30,10 @@ Both front ends link the same backend modules, so behavior is identical. `build-
 `gui/src/gui_main.c` is a single-window Win32 app. Layout values are scaled by the monitor DPI. `gui/app.manifest` enables Common Controls v6, Per-Monitor-V2 DPI awareness and `requireAdministrator`; it is embedded through `gui/app.rc` with `windres`.
 
 `IntelGraphicsOptimizer.exe --verify-ui <file.json>` builds the window without showing it, loads real system state, writes the checkbox states to the JSON file and exits. It changes nothing on the system and is useful as a smoke test.
+
+The GUI checks the selected process every two seconds when monitoring is enabled. Its tray icon restores the window or exits the app. A per-session mutex prevents duplicate instances; launching it again restores the existing window. User preferences and the selected process are stored under `HKCU\Software\IntelGraphicsOptimizer`; startup uses the current user's `Run` key and launches the elevated application minimized.
+
+The DXVK installer queries the latest release tag from `api.github.com`, downloads the matching archive over HTTPS from the official `doitsujin/dxvk` GitHub repository, and uses the Windows `tar.exe` utility to extract only the DLLs for the selected executable's PE architecture. It copies those DLLs and `dxvk.conf` beside the executable.
 
 ## IGCL note
 
